@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.iml
+target/
+*.jar
+*.war
+*.log
+node_modules/
+dist/
+build/
+.env
+.docker/
