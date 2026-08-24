@@ -1,19 +1,44 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, Mail, Lock, User, ArrowRight, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '../../services/api';
+import { useAuthStore } from '../../store/authStore';
 
 export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ fullName: '', email: '', password: '' });
+  const navigate = useNavigate();
+  const setAuth = useAuthStore((state) => state.setAuth);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => setLoading(false), 1000);
+    
+    try {
+      const response = await api.post('/auth/register', formData);
+      const data = response.data;
+      
+      if (data.success) {
+        toast.success(data.message || 'Registration successful!');
+        setAuth(data.data.user, data.data.token);
+        navigate('/dashboard');
+      } else {
+        toast.error(data.message || 'Registration failed');
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'An error occurred during registration');
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0F0F0F] relative overflow-hidden text-white font-sans">
-      {/* Background decoration */}
       <div className="absolute top-0 right-0 w-full h-full overflow-hidden z-0 pointer-events-none">
         <div className="absolute -top-[10%] -right-[10%] w-[50%] h-[50%] rounded-full bg-indigo-600/20 blur-[120px]"></div>
         <div className="absolute bottom-[20%] left-[10%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[100px]"></div>
@@ -37,6 +62,9 @@ export default function RegisterPage() {
               </div>
               <input
                 type="text"
+                name="fullName"
+                value={formData.fullName}
+                onChange={handleChange}
                 className="block w-full pl-10 pr-3 py-3 border border-[#333] rounded-lg bg-[#222] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
                 placeholder="John Doe"
                 required
@@ -52,6 +80,9 @@ export default function RegisterPage() {
               </div>
               <input
                 type="email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
                 className="block w-full pl-10 pr-3 py-3 border border-[#333] rounded-lg bg-[#222] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
                 placeholder="you@example.com"
                 required
@@ -67,6 +98,9 @@ export default function RegisterPage() {
               </div>
               <input
                 type="password"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
                 className="block w-full pl-10 pr-3 py-3 border border-[#333] rounded-lg bg-[#222] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
                 placeholder="••••••••"
                 required
