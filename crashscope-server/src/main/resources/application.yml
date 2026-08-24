@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: crashscope-server
+  datasource:
+    url: jdbc:postgresql://localhost:5432/crashscope
+    username: admin
+    password: admin123
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+jwt:
+  secret: ${JWT_SECRET:dev-secret-key-min-32-chars-long-crashscope-secure-key!!}
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+crashscope:
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+  rate-limit:
+    ingest-per-minute: 100
+  alert:
+    enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+server:
+  port: 8080
