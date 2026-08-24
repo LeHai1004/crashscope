@@ -24,11 +24,21 @@ public class Application {
     @Column(nullable = false)
     private String name;
 
+    @Column(unique = true, nullable = false)
+    private String slug;
+
     @Column(name = "dsn_key", unique = true, nullable = false)
     private String dsnKey;
 
     @Column(length = 50)
     private String platform;
+
+    @Column(length = 50)
+    private String environment;
+
+    @Column(name = "is_active")
+    @Builder.Default
+    private Boolean isActive = true;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -38,6 +48,9 @@ public class Application {
         this.createdAt = LocalDateTime.now();
         if (this.platform == null) {
             this.platform = "java";
+        }
+        if (this.environment == null) {
+            this.environment = "production";
         }
     }
 }
