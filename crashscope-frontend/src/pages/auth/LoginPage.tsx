@@ -1,0 +1,92 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ShieldAlert, Mail, Lock, ArrowRight, Loader2 } from 'lucide-react';
+
+export default function LoginPage() {
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setTimeout(() => setLoading(false), 1000);
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-[#0F0F0F] relative overflow-hidden text-white font-sans">
+      {/* Background decoration */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0 pointer-events-none">
+        <div className="absolute -top-[20%] -left-[10%] w-[50%] h-[50%] rounded-full bg-indigo-600/20 blur-[120px]"></div>
+        <div className="absolute bottom-[10%] right-[5%] w-[40%] h-[40%] rounded-full bg-blue-600/10 blur-[100px]"></div>
+      </div>
+
+      <div className="w-full max-w-md p-8 rounded-2xl bg-[#1A1A1A]/80 backdrop-blur-xl border border-[#2A2A2A] shadow-2xl z-10 mx-4">
+        <div className="flex flex-col items-center mb-8">
+          <div className="p-3 bg-indigo-500/10 rounded-xl mb-4">
+            <ShieldAlert className="w-10 h-10 text-indigo-500" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-white mb-2">Welcome Back</h1>
+          <p className="text-gray-400 text-center">Sign in to access your CrashScope dashboard</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-gray-300">Email Address</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Mail className="h-5 w-5 text-gray-500" />
+              </div>
+              <input
+                type="email"
+                className="block w-full pl-10 pr-3 py-3 border border-[#333] rounded-lg bg-[#222] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-gray-300">Password</label>
+              <a href="#" className="text-sm font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
+                Forgot password?
+              </a>
+            </div>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Lock className="h-5 w-5 text-gray-500" />
+              </div>
+              <input
+                type="password"
+                className="block w-full pl-10 pr-3 py-3 border border-[#333] rounded-lg bg-[#222] text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex items-center justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#1A1A1A] focus:ring-indigo-500 transition-all disabled:opacity-70 disabled:cursor-not-allowed group"
+          >
+            {loading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              <>
+                Sign In
+                <ArrowRight className="ml-2 w-4 h-4 group-hover:translate-x-1 transition-transform" />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="mt-8 text-center text-sm text-gray-400">
+          Don't have an account?{' '}
+          <Link to="/register" className="font-semibold text-indigo-400 hover:text-indigo-300 transition-colors">
+            Create an account
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
