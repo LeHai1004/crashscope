@@ -6,6 +6,8 @@ import com.crashscope.model.ErrorGroup;
 import com.crashscope.repository.ErrorGroupRepository;
 import com.crashscope.util.HashUtil;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +20,8 @@ public class ErrorGroupingService {
     private final ErrorGroupRepository errorGroupRepository;
 
     @Transactional
-    public String determineGroupHashAndUpsert(ErrorEvent errorEvent, Application application) {
+    @CacheEvict(value = "groups", key = "#application.id")
+    public ErrorGroup determineGroupHashAndUpsert(ErrorEvent errorEvent, Application application) {
         String groupHash = HashUtil.generateGroupHash(errorEvent.getExceptionType(), errorEvent.getStackTrace());
         
         Optional<ErrorGroup> existingGroup = errorGroupRepository.findByGroupHashAndApplicationId(groupHash, application.getId());
@@ -27,7 +30,7 @@ public class ErrorGroupingService {
             ErrorGroup group = existingGroup.get();
             group.setOccurrenceCount(group.getOccurrenceCount() + 1);
             // Optionally logic for affectedUsers can go here if we tracked unique users
-            errorGroupRepository.save(group);
+            return errorGroupRepository.save(group);
         } else {
             String summary = errorEvent.getMessage();
             if (summary != null && summary.length() > 255) {
@@ -45,9 +48,7 @@ public class ErrorGroupingService {
                     .isResolved(false)
                     .isIgnored(false)
                     .build();
-            errorGroupRepository.save(newGroup);
+            return errorGroupRepository.save(newGroup);
         }
-        
-        return groupHash;
     }
 }

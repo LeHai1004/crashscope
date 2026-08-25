@@ -5,6 +5,7 @@ import com.crashscope.exception.AppException;
 import com.crashscope.exception.ErrorCode;
 import com.crashscope.model.Application;
 import com.crashscope.model.ErrorEvent;
+import com.crashscope.model.ErrorGroup;
 import com.crashscope.repository.ApplicationRepository;
 import com.crashscope.repository.ErrorEventRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -24,6 +25,7 @@ public class IngestService {
     private final ApplicationRepository applicationRepository;
     private final ErrorEventRepository errorEventRepository;
     private final ErrorGroupingService errorGroupingService;
+    private final AlertEvaluationService alertEvaluationService;
     private final WebSocketService webSocketService;
     private final ObjectMapper objectMapper;
 
@@ -64,13 +66,16 @@ public class IngestService {
                 .build();
 
         // 1. Group error
-        String groupHash = errorGroupingService.determineGroupHashAndUpsert(errorEvent, application);
-        errorEvent.setGroupHash(groupHash);
+        ErrorGroup group = errorGroupingService.determineGroupHashAndUpsert(errorEvent, application);
+        errorEvent.setGroupHash(group.getGroupHash());
 
         // 2. Save event
         ErrorEvent savedEvent = errorEventRepository.save(errorEvent);
 
-        // 3. Broadcast to WebSocket
+        // 3. Evaluate Alerts
+        alertEvaluationService.evaluateAlerts(application, group);
+
+        // 4. Broadcast to WebSocket
         Map<String, Object> wsPayload = Map.of(
             "id", savedEvent.getId().toString(),
             "exceptionType", savedEvent.getExceptionType(),
