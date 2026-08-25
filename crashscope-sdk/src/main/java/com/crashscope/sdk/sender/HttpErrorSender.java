@@ -4,55 +4,60 @@ import com.crashscope.sdk.CrashScopeProperties;
 import com.crashscope.sdk.model.ErrorPayload;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
-@Slf4j
 public class HttpErrorSender {
 
-    private final CrashScopeProperties properties;
-    private final OkHttpClient httpClient;
-    private final ObjectMapper objectMapper;
-    private final ExecutorService executorService;
+    private static final Logger log = LoggerFactory.getLogger(HttpErrorSender.class);
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
+
+    private final CrashScopeProperties properties;
+    private final OkHttpClient client;
+    private final ObjectMapper objectMapper;
 
     public HttpErrorSender(CrashScopeProperties properties) {
         this.properties = properties;
-        this.httpClient = new OkHttpClient();
+        this.client = new OkHttpClient();
         this.objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-        this.executorService = Executors.newSingleThreadExecutor();
     }
 
     public void sendError(ErrorPayload payload) {
-        if (!properties.isEnabled() || properties.getDsnKey() == null) {
+        if (!properties.isEnabled() || properties.getDsnKey() == null || properties.getDsnKey().isEmpty()) {
             return;
         }
 
-        payload.setDsnKey(properties.getDsnKey());
+        try {
+            String jsonPayload = objectMapper.writeValueAsString(payload);
+            String url = properties.getServerUrl() + "/api/v1/ingest/" + properties.getDsnKey();
 
-        executorService.submit(() -> {
-            try {
-                String json = objectMapper.writeValueAsString(payload);
-                String url = properties.getServerUrl() + "/api/v1/ingest/" + properties.getDsnKey();
-                
-                RequestBody body = RequestBody.create(json, JSON);
-                Request request = new Request.Builder()
-                        .url(url)
-                        .post(body)
-                        .build();
+            RequestBody body = RequestBody.create(jsonPayload, JSON);
+            Request request = new Request.Builder()
+                    .url(url)
+                    .post(body)
+                    .build();
 
-                try (Response response = httpClient.newCall(request).execute()) {
-                    if (!response.isSuccessful()) {
-                        log.warn("Failed to send error to CrashScope. Server responded with: {}", response.code());
-                    }
+            // Send asynchronously
+            client.newCall(request).enqueue(new Callback() {
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    log.error("CrashScope SDK failed to send error payload: {}", e.getMessage());
                 }
-            } catch (IOException e) {
-                log.warn("Failed to send error to CrashScope: {}", e.getMessage());
-            }
-        });
+
+                @Override
+                public void onResponse(Call call, Response response) throws IOException {
+                    if (!response.isSuccessful()) {
+                        log.error("CrashScope SDK received non-success response: {}", response.code());
+                    }
+                    response.close();
+                }
+            });
+            
+        } catch (Exception e) {
+            log.error("CrashScope SDK error building payload", e);
+        }
     }
 }

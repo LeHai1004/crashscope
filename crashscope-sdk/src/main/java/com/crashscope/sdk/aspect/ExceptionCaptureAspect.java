@@ -1,100 +1,86 @@
 package com.crashscope.sdk.aspect;
 
 import com.crashscope.sdk.CrashScopeProperties;
-import com.crashscope.sdk.model.Breadcrumb;
 import com.crashscope.sdk.model.ErrorPayload;
 import com.crashscope.sdk.sender.HttpErrorSender;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.annotation.AfterThrowing;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.annotation.Pointcut;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.time.Instant;
-import java.util.*;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.Map;
 
 @Aspect
-@Slf4j
-@RequiredArgsConstructor
 public class ExceptionCaptureAspect {
 
-    private final HttpErrorSender httpErrorSender;
+    private final HttpErrorSender errorSender;
     private final CrashScopeProperties properties;
 
-    @Pointcut("within(@org.springframework.web.bind.annotation.RestController *) || within(@org.springframework.stereotype.Controller *)")
-    public void controllerPointcut() {}
+    public ExceptionCaptureAspect(HttpErrorSender errorSender, CrashScopeProperties properties) {
+        this.errorSender = errorSender;
+        this.properties = properties;
+    }
 
-    @AfterThrowing(pointcut = "controllerPointcut()", throwing = "ex")
-    public void captureException(JoinPoint joinPoint, Throwable ex) {
+    @AfterThrowing(pointcut = "within(@org.springframework.web.bind.annotation.RestController *) || within(@org.springframework.stereotype.Controller *) || within(@org.springframework.web.bind.annotation.RestControllerAdvice *)", throwing = "ex")
+    public void captureException(Throwable ex) {
         if (!properties.isEnabled()) {
             return;
         }
 
-        HttpServletRequest request = null;
+        ErrorPayload.ErrorPayloadBuilder payloadBuilder = ErrorPayload.builder()
+                .dsnKey(properties.getDsnKey())
+                .exceptionType(ex.getClass().getName())
+                .message(ex.getMessage())
+                .stackTrace(getStackTraceAsString(ex))
+                .level("ERROR")
+                .threadName(Thread.currentThread().getName())
+                .appVersion(properties.getAppVersion())
+                .timestamp(Instant.now());
+
         try {
-            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attributes != null) {
-                request = attributes.getRequest();
-            }
-        } catch (Exception ignored) {}
+            payloadBuilder.serverName(InetAddress.getLocalHost().getHostName());
+        } catch (UnknownHostException e) {
+            payloadBuilder.serverName("unknown");
+        }
+        
+        long heapMemoryMb = Runtime.getRuntime().totalMemory() / (1024 * 1024);
+        payloadBuilder.heapMemoryMb(heapMemoryMb);
+        
+        Map<String, String> tags = new HashMap<>();
+        tags.put("environment", properties.getEnvironment());
+        payloadBuilder.tags(tags);
 
-        ErrorPayload payload = buildPayload(joinPoint, ex, request);
-        httpErrorSender.sendError(payload);
-    }
-
-    private ErrorPayload buildPayload(JoinPoint joinPoint, Throwable ex, HttpServletRequest request) {
-        StringWriter sw = new StringWriter();
-        ex.printStackTrace(new PrintWriter(sw));
-        String stackTrace = sw.toString();
-
-        Map<String, String> headers = new HashMap<>();
-        String method = "UNKNOWN";
-        String url = "UNKNOWN";
-
-        if (request != null) {
-            method = request.getMethod();
-            url = request.getRequestURI();
+        // Try to get HTTP Request Info
+        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+        if (attributes != null) {
+            HttpServletRequest request = attributes.getRequest();
+            payloadBuilder.requestUrl(request.getRequestURI());
+            payloadBuilder.requestMethod(request.getMethod());
+            
+            Map<String, String> headers = new HashMap<>();
             Enumeration<String> headerNames = request.getHeaderNames();
-            while (headerNames.hasMoreElements()) {
+            while (headerNames != null && headerNames.hasMoreElements()) {
                 String headerName = headerNames.nextElement();
                 headers.put(headerName, request.getHeader(headerName));
             }
+            payloadBuilder.requestHeaders(headers);
         }
 
-        List<Breadcrumb> breadcrumbs = new ArrayList<>();
-        breadcrumbs.add(Breadcrumb.builder()
-                .step(joinPoint.getSignature().toShortString())
-                .timestamp(Instant.now())
-                .data("Exception thrown: " + ex.getMessage())
-                .build());
+        errorSender.sendError(payloadBuilder.build());
+    }
 
-        long heapSize = Runtime.getRuntime().totalMemory();
-        long heapMemoryMb = heapSize / (1024 * 1024);
-
-        Map<String, String> tags = new HashMap<>();
-        tags.put("environment", properties.getEnvironment());
-
-        return ErrorPayload.builder()
-                .exceptionType(ex.getClass().getName())
-                .message(ex.getMessage() != null ? ex.getMessage() : "No message")
-                .stackTrace(stackTrace)
-                .level("ERROR")
-                .requestUrl(url)
-                .requestMethod(method)
-                .requestHeaders(headers)
-                .heapMemoryMb(heapMemoryMb)
-                .threadName(Thread.currentThread().getName())
-                .serverName(System.getenv("COMPUTERNAME") != null ? System.getenv("COMPUTERNAME") : "unknown")
-                .appVersion("1.0.0")
-                .breadcrumbs(breadcrumbs)
-                .tags(tags)
-                .timestamp(Instant.now())
-                .build();
+    private String getStackTraceAsString(Throwable ex) {
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw);
+        ex.printStackTrace(pw);
+        return sw.toString();
     }
 }

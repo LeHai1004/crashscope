@@ -6,12 +6,10 @@ import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.EnableAspectJAutoProxy;
 
 @AutoConfiguration
 @EnableConfigurationProperties(CrashScopeProperties.class)
-@ConditionalOnProperty(prefix = "crashscope", name = "enabled", matchIfMissing = true)
-@EnableAspectJAutoProxy
+@ConditionalOnProperty(prefix = "crashscope", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class CrashScopeAutoConfiguration {
 
     @Bean
