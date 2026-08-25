@@ -45,6 +45,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(errorCode.getMessage(), errorCode.getCode()));
     }
 
+    @ExceptionHandler(value = org.springframework.security.authentication.BadCredentialsException.class)
+    ResponseEntity<ApiResponse<?>> handlingBadCredentialsException(org.springframework.security.authentication.BadCredentialsException exception) {
+        ErrorCode errorCode = ErrorCode.INVALID_CREDENTIALS;
+        return ResponseEntity.status(errorCode.getStatusCode())
+                .body(ApiResponse.error(errorCode.getMessage(), errorCode.getCode()));
+    }
+
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<?>> handlingValidation(MethodArgumentNotValidException exception) {
         String enumKey = Objects.requireNonNull(exception.getFieldError()).getDefaultMessage();

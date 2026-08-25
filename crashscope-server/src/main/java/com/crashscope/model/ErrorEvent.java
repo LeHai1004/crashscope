@@ -44,6 +44,10 @@ public class ErrorEvent {
     @Column(name = "request_method", length = 10)
     private String requestMethod;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "request_headers", columnDefinition = "jsonb")
+    private Object requestHeaders;
+
     @Column(name = "heap_memory_mb")
     private Integer heapMemoryMb;
 
@@ -57,6 +61,25 @@ public class ErrorEvent {
     @Column(name = "server_name")
     private String serverName;
 
+    @Column(name = "app_version", length = 100)
+    private String appVersion;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Object tags;
+
+    @Column(name = "is_resolved")
+    private Boolean isResolved;
+
+    @Column(name = "is_ignored")
+    private Boolean isIgnored;
+
+    @Column(name = "resolved_by")
+    private UUID resolvedBy;
+
+    @Column(name = "resolved_at")
+    private LocalDateTime resolvedAt;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
@@ -65,6 +88,12 @@ public class ErrorEvent {
         this.createdAt = LocalDateTime.now();
         if (this.level == null) {
             this.level = "ERROR";
+        }
+        if (this.isResolved == null) {
+            this.isResolved = false;
+        }
+        if (this.isIgnored == null) {
+            this.isIgnored = false;
         }
     }
 }

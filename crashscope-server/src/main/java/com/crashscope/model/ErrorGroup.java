@@ -36,6 +36,9 @@ public class ErrorGroup {
     @Column(name = "occurrence_count")
     private Integer occurrenceCount;
 
+    @Column(name = "affected_users")
+    private Integer affectedUsers;
+
     @Column(name = "first_seen", updatable = false)
     private LocalDateTime firstSeen;
 
@@ -45,6 +48,9 @@ public class ErrorGroup {
     @Column(name = "is_resolved")
     private Boolean isResolved;
 
+    @Column(name = "is_ignored")
+    private Boolean isIgnored;
+
     @PrePersist
     protected void onCreate() {
         this.firstSeen = LocalDateTime.now();
@@ -52,8 +58,14 @@ public class ErrorGroup {
         if (this.occurrenceCount == null) {
             this.occurrenceCount = 1;
         }
+        if (this.affectedUsers == null) {
+            this.affectedUsers = 0;
+        }
         if (this.isResolved == null) {
             this.isResolved = false;
+        }
+        if (this.isIgnored == null) {
+            this.isIgnored = false;
         }
     }
 
